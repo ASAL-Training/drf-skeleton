@@ -4,8 +4,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, Spec
 
 api_v1 = [
     path("", include("apps.core.urls")),
-    path("auth/", include("apps.users.urls")),
-    # Add new apps here, e.g. path("announcements/", include("apps.announcements.urls")),
+    # Add each app's URLs here, e.g. path("auth/", include("apps.users.urls")),
 ]
 
 urlpatterns = [
