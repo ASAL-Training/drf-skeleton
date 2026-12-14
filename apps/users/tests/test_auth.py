@@ -48,3 +48,64 @@ def test_email_must_be_unique(api):
     )
     assert response.status_code == 400
     assert "email" in response.json()["error"]["details"]
+
+
+def login(api, username="alice", password=PASSWORD):
+    response = api.post(
+        "/api/v1/auth/login/", {"username": username, "password": password}, format="json"
+    )
+    return response
+
+
+@pytest.fixture
+def alice():
+    return User.objects.create_user(username="alice", email="alice@example.com", password=PASSWORD)
+
+
+@pytest.mark.django_db
+def test_wrong_password_gives_validation_error(api, alice):
+    response = login(api, password="wrong")
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "validation_error"
+
+
+@pytest.mark.django_db
+def test_logout_deletes_token(api, alice):
+    token = login(api).json()["token"]
+    api.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+
+    assert api.post("/api/v1/auth/logout/").status_code == 204
+    assert api.get("/api/v1/auth/me/").status_code == 401
+
+
+@pytest.mark.django_db
+def test_change_password_rotates_token(api, alice):
+    old_token = login(api).json()["token"]
+    api.credentials(HTTP_AUTHORIZATION=f"Token {old_token}")
+    new_password = "N3w-secure-pass-456"
+
+    response = api.post(
+        "/api/v1/auth/change-password/",
+        {"old_password": PASSWORD, "new_password": new_password},
+        format="json",
+    )
+    assert response.status_code == 200
+    new_token = response.json()["token"]
+    assert new_token != old_token
+
+    api.credentials(HTTP_AUTHORIZATION=f"Token {old_token}")
+    assert api.get("/api/v1/auth/me/").status_code == 401
+    alice.refresh_from_db()
+    assert alice.check_password(new_password)
+
+
+@pytest.mark.django_db
+def test_change_password_checks_old_and_new(api, alice):
+    api.force_authenticate(alice)
+    response = api.post(
+        "/api/v1/auth/change-password/",
+        {"old_password": "wrong", "new_password": "123"},
+        format="json",
+    )
+    assert response.status_code == 400
+    assert set(response.json()["error"]["details"]) == {"old_password", "new_password"}
