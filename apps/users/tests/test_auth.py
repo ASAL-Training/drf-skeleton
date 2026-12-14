@@ -2,6 +2,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
+from apps.users.models import Profile
+
 User = get_user_model()
 PASSWORD = "S3cure-pass-123"
 
@@ -109,3 +111,32 @@ def test_change_password_checks_old_and_new(api, alice):
     )
     assert response.status_code == 400
     assert set(response.json()["error"]["details"]) == {"old_password", "new_password"}
+
+
+@pytest.mark.django_db
+def test_profile_is_created_and_updated(api, alice):
+    api.force_authenticate(alice)
+
+    response = api.get("/api/v1/auth/profile/")
+    assert response.status_code == 200
+    assert response.json()["username"] == "alice"
+    assert response.json()["bio"] == ""
+
+    response = api.patch(
+        "/api/v1/auth/profile/",
+        {"bio": "Hi!", "avatar_url": "https://example.com/a.png"},
+        format="json",
+    )
+    assert response.status_code == 200
+    assert Profile.objects.get(user=alice).bio == "Hi!"
+
+
+@pytest.mark.django_db
+def test_profile_rejects_bad_url_and_put(api, alice):
+    api.force_authenticate(alice)
+
+    response = api.patch("/api/v1/auth/profile/", {"avatar_url": "not a url"}, format="json")
+    assert response.status_code == 400
+    assert "avatar_url" in response.json()["error"]["details"]
+
+    assert api.put("/api/v1/auth/profile/", {}, format="json").status_code == 405
