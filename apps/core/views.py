@@ -1,8 +1,11 @@
+from django.http import JsonResponse
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+
+from .exceptions import error_body
 
 
 @extend_schema(
@@ -14,3 +17,15 @@ from rest_framework.response import Response
 def health(request):
     """Simple check that the API is up."""
     return Response({"status": "ok"})
+
+
+# Django-level errors (unknown URL, crash outside a DRF view) also answer in the API's
+# error format. Django only uses these when DEBUG is False. Wired up in config/urls.py.
+
+
+def not_found(request, exception=None):
+    return JsonResponse(error_body("not_found", "This URL does not exist."), status=404)
+
+
+def server_error(request):
+    return JsonResponse(error_body("server_error", "Something went wrong on our side."), status=500)

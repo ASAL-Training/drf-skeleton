@@ -16,3 +16,7 @@ urlpatterns = [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
 ]
+
+# JSON instead of HTML error pages (used when DEBUG is False)
+handler404 = "apps.core.views.not_found"
+handler500 = "apps.core.views.server_error"
