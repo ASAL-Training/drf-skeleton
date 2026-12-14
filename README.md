@@ -24,7 +24,8 @@ django-drf-skeleton/
 │   └── asgi.py
 ├── apps/                   # every Django app goes here
 │   ├── core/               # shared code: TimeStampedModel, health check, error handler
-│   └── users/              # custom User model + auth endpoints and profile
+│   ├── users/              # custom User model + auth endpoints and profile
+│   └── announcements/      # example feature: list and post announcements
 ├── requirements/
 │   ├── base.txt            # needed everywhere
 │   ├── dev.txt             # + ruff, pytest
@@ -109,6 +110,13 @@ Every error, from validation to a crash, has the same shape
 | GET, PATCH | `/api/v1/auth/profile/` | Token | `bio`, `avatar_url` |
 
 Send the token as a header: `Authorization: Token <token>`
+
+### Example app on this branch: announcements (`apps/announcements`)
+
+| Method | URL | Auth | Description |
+|---|---|---|---|
+| GET | `/api/v1/announcements/` | Token | List announcements, newest first (paginated) |
+| POST | `/api/v1/announcements/` | Token | Create one (`title`, `content`); author is the logged-in user |
 
 ## Everyday commands
 
