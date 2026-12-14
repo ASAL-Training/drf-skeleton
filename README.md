@@ -24,7 +24,7 @@ django-drf-skeleton/
 │   └── asgi.py
 ├── apps/                   # every Django app goes here
 │   ├── core/               # shared code: TimeStampedModel, health check, error handler
-│   └── users/              # custom User model
+│   └── users/              # custom User model + auth endpoints and profile
 ├── requirements/
 │   ├── base.txt            # needed everywhere
 │   ├── dev.txt             # + ruff, pytest
@@ -97,7 +97,18 @@ Every error, from validation to a crash, has the same shape
 |---|---|---|---|
 | GET | `/api/v1/health/` | Public | `{"status": "ok"}`, or 503 if the database is down |
 
-Auth endpoints (register, login, ...) are an example app: see `feature/auth-app`.
+### Example app on this branch: auth (`apps/users`)
+
+| Method | URL | Auth | Description |
+|---|---|---|---|
+| POST | `/api/v1/auth/register/` | Public | Create an account (`username`, `email`, `password`) |
+| POST | `/api/v1/auth/login/` | Public | Returns `{"token": "..."}` |
+| POST | `/api/v1/auth/logout/` | Token | Deletes the token |
+| POST | `/api/v1/auth/change-password/` | Token | `old_password`, `new_password`; returns a new token |
+| GET | `/api/v1/auth/me/` | Token | The logged-in user |
+| GET, PATCH | `/api/v1/auth/profile/` | Token | `bio`, `avatar_url` |
+
+Send the token as a header: `Authorization: Token <token>`
 
 ## Everyday commands
 
