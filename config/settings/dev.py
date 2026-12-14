@@ -11,3 +11,9 @@ REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"] = [
     *REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"],
     "rest_framework.authentication.SessionAuthentication",
 ]
+
+# No rate limits while developing.
+REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
+
+# Any frontend on localhost may call the API while developing.
+CORS_ALLOWED_ORIGIN_REGEXES = [r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"]
