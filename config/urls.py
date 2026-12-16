@@ -1,10 +1,14 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 api_v1 = [
     path("", include("apps.core.urls")),
-    # Add each app's URLs here, e.g. path("auth/", include("apps.users.urls")),
+    path("auth/", include("apps.users.urls")),
+    path("announcements/", include("apps.announcements.urls")),
+    # Add each app's URLs here
 ]
 
 urlpatterns = [
@@ -15,6 +19,9 @@ urlpatterns = [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
 ]
+
+# Serve uploaded files from media/ while developing (does nothing when DEBUG is False).
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 # JSON instead of HTML error pages (used when DEBUG is False)
 handler404 = "apps.core.views.not_found"
