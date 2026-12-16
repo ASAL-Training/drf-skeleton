@@ -2,6 +2,9 @@ from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
+from common.files import IMAGE_TYPES, validate_file
+from services.storage import storage_service
+
 from .models import Profile
 
 User = get_user_model()
@@ -56,8 +59,27 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 class ProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
+    avatar_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
         fields = ["username", "bio", "avatar_url", "updated_at"]
         read_only_fields = ["updated_at"]
+
+    def get_avatar_url(self, profile) -> str | None:
+        url = storage_service.url(profile.avatar)
+        request = self.context.get("request")
+        # Local storage gives "/media/...": make it a full link. S3 already gives a full one.
+        if url and request and url.startswith("/"):
+            return request.build_absolute_uri(url)
+        return url
+
+
+class AvatarUploadSerializer(serializers.Serializer):
+    avatar = serializers.FileField()
+
+    def validate_avatar(self, file):
+        # content_type comes from the client; good enough for a skeleton.
+        # To check the real image content, use ImageField (needs the Pillow package).
+        validate_file(file, max_size_mb=2, allowed_types=IMAGE_TYPES)
+        return file

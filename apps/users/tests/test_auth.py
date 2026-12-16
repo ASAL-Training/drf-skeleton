@@ -122,21 +122,19 @@ def test_profile_is_created_and_updated(api, alice):
     assert response.json()["username"] == "alice"
     assert response.json()["bio"] == ""
 
-    response = api.patch(
-        "/api/v1/auth/profile/",
-        {"bio": "Hi!", "avatar_url": "https://example.com/a.png"},
-        format="json",
-    )
+    response = api.patch("/api/v1/auth/profile/", {"bio": "Hi!"}, format="json")
     assert response.status_code == 200
     assert Profile.objects.get(user=alice).bio == "Hi!"
 
 
 @pytest.mark.django_db
-def test_profile_rejects_bad_url_and_put(api, alice):
+def test_profile_avatar_url_is_read_only_and_put_not_allowed(api, alice):
     api.force_authenticate(alice)
 
-    response = api.patch("/api/v1/auth/profile/", {"avatar_url": "not a url"}, format="json")
-    assert response.status_code == 400
-    assert "avatar_url" in response.json()["error"]["details"]
+    response = api.patch(
+        "/api/v1/auth/profile/", {"avatar_url": "https://evil.com/x.png"}, format="json"
+    )
+    assert response.status_code == 200
+    assert response.json()["avatar_url"] is None
 
     assert api.put("/api/v1/auth/profile/", {}, format="json").status_code == 405
