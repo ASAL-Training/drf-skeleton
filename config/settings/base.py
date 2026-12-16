@@ -110,6 +110,41 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+
+# Uploaded files (used through services/storage.py).
+# Local media/ folder by default; set USE_S3=True to store them in an S3 bucket instead.
+
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+USE_S3 = env.bool("USE_S3", default=False)
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+if USE_S3:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": env("AWS_STORAGE_BUCKET_NAME"),
+            "access_key": env("AWS_ACCESS_KEY_ID"),
+            "secret_key": env("AWS_SECRET_ACCESS_KEY"),
+            "region_name": env("AWS_S3_REGION_NAME", default="") or None,
+            # Only for S3-compatible services (MinIO, Cloudflare R2, ...). Empty = Amazon S3.
+            "endpoint_url": env("AWS_S3_ENDPOINT_URL", default="") or None,
+            # "path" for services that need it (Supabase). Empty = let boto3 decide.
+            "addressing_style": env("AWS_S3_ADDRESSING_STYLE", default="") or None,
+            "file_overwrite": False,
+            # Modern request signing; Supabase and R2 reject the old v2 signed URLs.
+            "signature_version": "s3v4",
+            # Private bucket: URLs are signed and expire after an hour.
+            "querystring_auth": True,
+            "querystring_expire": 3600,
+        },
+    }
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
